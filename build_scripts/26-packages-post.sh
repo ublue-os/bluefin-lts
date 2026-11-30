@@ -62,9 +62,9 @@ for key in "${POLICY_KEYS[@]}"; do
     fi
 done
 
-# Let polkit look up GDM's dynamic greeter user, or the login screen has no
-# Power Off/Restart/Suspend (see the module for why). Fail the build if both
-# rules are not in the compiled policy.
+# Let polkit and colord look up GDM's dynamic greeter user, or the login
+# screen has no Power Off/Restart/Suspend and colord crashes (see the module
+# for why). Fail the build if any of the rules is not in the compiled policy.
 semodule --noreload --install /usr/share/selinux/packages/bluefin-polkit-gdm-userdb.cil
 semodule -l | grep -x bluefin-polkit-gdm-userdb
 python3 - <<'EOF'
@@ -72,7 +72,7 @@ import glob
 import setools
 
 policy = setools.SELinuxPolicy(sorted(glob.glob("/etc/selinux/targeted/policy/policy.*"))[-1])
-for source in ("policykit_t", "policykit_auth_t"):
+for source in ("policykit_t", "policykit_auth_t", "colord_t"):
     rules = setools.TERuleQuery(policy, ruletype=["allow"], source=source, target="xdm_t",
                                 tclass=["unix_stream_socket"], perms=["connectto"])
     if not list(rules.results()):
