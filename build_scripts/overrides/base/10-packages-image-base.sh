@@ -29,13 +29,19 @@ sed -i \
 # and failed every build). Then use the newest production compose instead of
 # the mirrors: it is newer than the base image, so it can't downgrade anything.
 # Pin its COMPOSE_ID rather than the latest-CentOS-Stream link so BaseOS and
-# AppStream stay on one compose for the whole build.
+# AppStream stay on one compose for the whole build. Only a 404 means pruned;
+# on any other failure keep the pin and let dnf report it.
 COMPOSE_BASE="https://composes.stream.centos.org/stream-${MAJOR_VERSION_NUMBER}/production"
 COMPOSE_URL=$(sed -n "s@^baseurl=\(${COMPOSE_BASE}/[^/]*\)/compose/BaseOS/.*@\1@p" /etc/yum.repos.d/compose.repo | head -1)
-if [[ -n "${COMPOSE_URL}" ]] && ! curl --retry 3 -fsSLo /dev/null "${COMPOSE_URL}/compose/BaseOS/${ARCH}/os/repodata/repomd.xml"; then
-    LATEST_COMPOSE=$(curl --retry 3 -fsSL "${COMPOSE_BASE}/latest-CentOS-Stream/COMPOSE_ID")
+if [[ -n "${COMPOSE_URL}" ]] && [[ "$(curl --retry 3 -sSLo /dev/null -w '%{http_code}' "${COMPOSE_URL}/compose/BaseOS/${ARCH}/os/repodata/repomd.xml")" == "404" ]]; then
+    LATEST_COMPOSE=$(curl --retry 3 --proto '=https' --proto-redir '=https' -fsSL "${COMPOSE_BASE}/latest-CentOS-Stream/COMPOSE_ID")
+    # This goes into the sed script below, so only accept a well-formed compose ID.
+    if [[ ! "${LATEST_COMPOSE}" =~ ^CentOS-Stream-${MAJOR_VERSION_NUMBER}-[0-9]{8}\.[0-9]+$ ]]; then
+        echo "FATAL: unexpected COMPOSE_ID from ${COMPOSE_BASE}/latest-CentOS-Stream"
+        exit 1
+    fi
     echo "WARNING: pinned compose ${COMPOSE_URL##*/} is gone, using ${LATEST_COMPOSE}"
-    sed -i "s@${COMPOSE_URL}/@${COMPOSE_BASE}/${LATEST_COMPOSE}/@" /etc/yum.repos.d/compose.repo
+    sed --sandbox -i "s@${COMPOSE_URL}/@${COMPOSE_BASE}/${LATEST_COMPOSE}/@" /etc/yum.repos.d/compose.repo
 fi
 cat /etc/yum.repos.d/compose.repo
 
