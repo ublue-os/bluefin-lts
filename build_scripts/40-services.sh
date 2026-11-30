@@ -24,6 +24,12 @@ systemctl enable uupd.timer
 # read it. A preset is not applied to existing installs, so enable it here too.
 systemctl enable flatpark-filter-copy.path
 test "$(systemctl is-enabled flatpark-filter-copy.path)" = enabled
+# Syncs the FlatPark remote metadata as root after boot, so Bazaar does not
+# have to (its sandboxed UpdateRemote call fails). Same preset caveat.
+systemctl enable flatpark-metadata-sync.timer
+test "$(systemctl is-enabled flatpark-metadata-sync.timer)" = enabled
+test -f /usr/lib/systemd/system/flatpark-metadata-sync.service
+flatpak remote-modify --help | grep -- '--update-metadata' >/dev/null
 systemctl enable ublue-system-setup.service
 systemctl --global enable ublue-user-setup.service
 systemctl --global enable ublue-gtk3-theme-sync.service
