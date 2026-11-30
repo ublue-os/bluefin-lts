@@ -51,6 +51,17 @@ grep -F -e "IPv6_rpfilter=loose" /etc/firewalld/firewalld.conf
 nft --version
 python3 -c 'import nftables; nftables.Nftables()'
 
+# A policy.json requirement whose key file is missing rejects every pull from
+# that registry. Fail the build if a key it names is not in the image.
+mapfile -t POLICY_KEYS < <(jq -r '.. | objects | .keyPath, .rekorPublicKeyPath, (.keyPaths // [])[] | strings' /etc/containers/policy.json)
+test "${#POLICY_KEYS[@]}" -gt 0
+for key in "${POLICY_KEYS[@]}"; do
+    if [[ ! -f "${key}" ]]; then
+        echo "FATAL: /etc/containers/policy.json names ${key}, which is not in the image"
+        exit 1
+    fi
+done
+
 depmod -a "$(ls -1 /lib/modules/ | tail -1)"
 
 # Generate initramfs image after installing Bluefin branding because of Plymouth subpackage
