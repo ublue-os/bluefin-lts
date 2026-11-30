@@ -24,6 +24,19 @@ sed -i \
 	-e "s@- (BaseOS|AppStream)@& - Compose@" \
 	-e "s@\(baseos\|appstream\)@&-compose@" \
 	/etc/yum.repos.d/compose.repo
+# composes.stream.centos.org only keeps about two weeks of composes, and the one
+# cs.repo pins gets pruned whenever it isn't bumped in time (20261113.0 went 404
+# and failed every build). Then use the newest production compose instead of
+# the mirrors: it is newer than the base image, so it can't downgrade anything.
+# Pin its COMPOSE_ID rather than the latest-CentOS-Stream link so BaseOS and
+# AppStream stay on one compose for the whole build.
+COMPOSE_BASE="https://composes.stream.centos.org/stream-${MAJOR_VERSION_NUMBER}/production"
+COMPOSE_URL=$(sed -n "s@^baseurl=\(${COMPOSE_BASE}/[^/]*\)/compose/BaseOS/.*@\1@p" /etc/yum.repos.d/compose.repo | head -1)
+if [[ -n "${COMPOSE_URL}" ]] && ! curl --retry 3 -fsSLo /dev/null "${COMPOSE_URL}/compose/BaseOS/${ARCH}/os/repodata/repomd.xml"; then
+    LATEST_COMPOSE=$(curl --retry 3 -fsSL "${COMPOSE_BASE}/latest-CentOS-Stream/COMPOSE_ID")
+    echo "WARNING: pinned compose ${COMPOSE_URL##*/} is gone, using ${LATEST_COMPOSE}"
+    sed -i "s@${COMPOSE_URL}/@${COMPOSE_BASE}/${LATEST_COMPOSE}/@" /etc/yum.repos.d/compose.repo
+fi
 cat /etc/yum.repos.d/compose.repo
 
 # This is the base for a minimal GNOME system on CentOS Stream.
