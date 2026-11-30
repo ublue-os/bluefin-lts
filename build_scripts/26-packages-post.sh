@@ -62,6 +62,23 @@ for key in "${POLICY_KEYS[@]}"; do
     fi
 done
 
+# Let polkit look up GDM's dynamic greeter user, or the login screen has no
+# Power Off/Restart/Suspend (see the module for why). Fail the build if both
+# rules are not in the compiled policy.
+semodule --noreload --install /usr/share/selinux/packages/bluefin-polkit-gdm-userdb.cil
+semodule -l | grep -x bluefin-polkit-gdm-userdb
+python3 - <<'EOF'
+import glob
+import setools
+
+policy = setools.SELinuxPolicy(sorted(glob.glob("/etc/selinux/targeted/policy/policy.*"))[-1])
+for source in ("policykit_t", "policykit_auth_t"):
+    rules = setools.TERuleQuery(policy, ruletype=["allow"], source=source, target="xdm_t",
+                                tclass=["unix_stream_socket"], perms=["connectto"])
+    if not list(rules.results()):
+        raise SystemExit(f"FATAL: {policy} has no allow {source} xdm_t:unix_stream_socket connectto")
+EOF
+
 depmod -a "$(ls -1 /lib/modules/ | tail -1)"
 
 # Generate initramfs image after installing Bluefin branding because of Plymouth subpackage
