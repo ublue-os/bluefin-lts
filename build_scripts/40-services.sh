@@ -20,6 +20,10 @@ systemctl enable dconf-update.service
 systemctl disable mcelog.service
 systemctl enable tailscaled.service
 systemctl enable uupd.timer
+# Copies the FlatPark filter into /var/lib/flatpak/repo so sandboxed Bazaar can
+# read it. A preset is not applied to existing installs, so enable it here too.
+systemctl enable flatpark-filter-copy.path
+test "$(systemctl is-enabled flatpark-filter-copy.path)" = enabled
 systemctl enable ublue-system-setup.service
 systemctl --global enable ublue-user-setup.service
 systemctl --global enable ublue-gtk3-theme-sync.service
