@@ -150,7 +150,7 @@ jobs:
       # Needs cosign v3: new wallpaper digests are signed with sigstore bundles only (no legacy .sig tag).
       # Image signing further down still uses cosign-installer and is not affected.
       - name: Verify wallpapers image
-        uses: docker://ghcr.io/sigstore/cosign/cosign:v3.1.5@sha256:191099139868a6cd02abae63f2919e0915dcaa7bcc22bda6fbd11fd0dd5599e7
+        uses: docker://ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
         env:
           # $HOME in the action container is not writable by the image's nonroot user
           TUF_ROOT: /tmp/sigstore

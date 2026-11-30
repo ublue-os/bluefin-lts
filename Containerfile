@@ -29,7 +29,7 @@ RUN mkdir -p /out/usr/share/backgrounds/bluefin && \
 # ChairLift's release workflow for exactly this tag) and the archive against
 # checksums.txt, so a bump only changes CHAIRLIFT_RELEASE. Same steps as
 # projectbluefin/common's Containerfile.
-FROM ghcr.io/sigstore/cosign/cosign:v3.1.5@sha256:191099139868a6cd02abae63f2919e0915dcaa7bcc22bda6fbd11fd0dd5599e7 AS cosign
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
 FROM quay.io/centos-bootc/centos-bootc:$MAJOR_VERSION AS chairlift
 ARG CHAIRLIFT_RELEASE=v26.11.8
 ARG TARGETARCH
