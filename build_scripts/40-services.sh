@@ -117,6 +117,13 @@ if [[ "${custom_keybindings}" == *compass* ]]; then
     echo "Compass is in the default custom-keybindings"
     exit 1
 fi
+# luks-tpm2-autounlock (ujust toggle-tpm2) must bind the TPM2 enrollment to
+# PCR 7. An empty PCR set lets any OS booted on the machine unseal the key.
+grep -qF -- '--tpm2-pcrs=7 ' /usr/bin/luks-tpm2-autounlock
+if grep -qF -- "--tpm2-pcrs=''" /usr/bin/luks-tpm2-autounlock; then
+    echo "luks-tpm2-autounlock enrolls the TPM2 key with no PCRs"
+    exit 1
+fi
 systemctl mask bootc-fetch-apply-updates.timer bootc-fetch-apply-updates.service
 systemctl disable sshd.service
 

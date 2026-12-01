@@ -32,6 +32,12 @@ Changed in this repository after vendoring:
     registry.redhat.io use the sigstore key CentOS Stream ships
     (/etc/pki/sigstore/SIGSTORE-redhat-release3) instead of the Red Hat GPG
     key, which CentOS doesn't ship.
+  - usr/bin/luks-tpm2-autounlock: binds the TPM2 enrollment to PCR 7 instead
+    of no PCRs, ported from projectbluefin/common#1497 (common a5d0f30) with
+    its comments and messages. On top of that it warns when Secure Boot is
+    off, says (in the comment and the no-PIN warning) that editing the GRUB
+    boot entry still unlocks the disk without a PIN, and asks "Continue
+    without a PIN?" (default No).
 
 Source of each file (common = projectbluefin/common at the commit above):
 
