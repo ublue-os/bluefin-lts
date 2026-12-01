@@ -47,12 +47,6 @@ if [ "${ENABLE_DX:-0}" != "1" ] && [ "${ENABLE_GDX:-0}" != "1" ]; then
     # Installs the OS-managed Homebrew packages (ChairLift) at login. A user
     # preset is not applied to existing users, so enable it globally.
     systemctl --global enable brew-preinstall.service
-    # Compass is installed by brew-preinstall on non-DX images. A user preset
-    # is not applied to existing users, so enable its unit globally too.
-    systemctl --global enable compass.service
-    test -f /usr/share/ublue-os/homebrew/preinstall.d/compass.Brewfile
-    test -f /usr/lib/systemd/user/compass.service
-    test "$(systemctl --global is-enabled compass.service)" = enabled
     # The ChairLift icons come from the image; refresh the hicolor cache so
     # users without the cask's ~/.local copy (everyone but UID 1000) see them.
     gtk-update-icon-cache -f -t /usr/share/icons/hicolor
@@ -73,10 +67,45 @@ else
         echo "brew-preinstall.service is enabled on a DX image"
         exit 1
     fi
-    if systemctl --global is-enabled compass.service; then
-        echo "compass.service is enabled on a DX image"
-        exit 1
-    fi
+fi
+# Compass is no longer shipped on any image. brew-preinstall removes the
+# formula from existing installs once its Brewfile is gone.
+COMPASS_FILES=(
+    /usr/lib/systemd/user/compass.service
+    /usr/lib/systemd/user-preset/01-compass.preset
+    /usr/share/ublue-os/homebrew/preinstall.d/compass.Brewfile
+)
+for i in "${COMPASS_FILES[@]}"; do
+    test ! -e "$i"
+done
+if systemctl --global is-enabled compass.service; then
+    echo "compass.service is enabled"
+    exit 1
+fi
+compass_wants=$(find /etc/systemd/user /usr/lib/systemd/user -path '*.wants/*' -name compass.service)
+if [[ -n "${compass_wants}" ]]; then
+    echo "compass.service is wanted by a user target: ${compass_wants}"
+    exit 1
+fi
+if [[ -d /usr/share/ublue-os/homebrew/preinstall.d ]] &&
+    grep -rliE 'compass|experimental-tap' /usr/share/ublue-os/homebrew/preinstall.d; then
+    echo "A preinstall.d Brewfile installs Compass or uses the experimental tap"
+    exit 1
+fi
+if grep -rli compass /etc/dconf/db/distro.d; then
+    echo "A dconf default in distro.d binds Compass"
+    exit 1
+fi
+# Assigned first so a gsettings failure fails the build under set -e.
+enabled_extensions=$(gsettings get org.gnome.shell enabled-extensions)
+if [[ "${enabled_extensions}" == *compass* ]]; then
+    echo "Compass is in the default enabled-extensions"
+    exit 1
+fi
+custom_keybindings=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
+if [[ "${custom_keybindings}" == *compass* ]]; then
+    echo "Compass is in the default custom-keybindings"
+    exit 1
 fi
 systemctl mask bootc-fetch-apply-updates.timer bootc-fetch-apply-updates.service
 systemctl disable sshd.service
