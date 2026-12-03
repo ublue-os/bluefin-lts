@@ -38,6 +38,9 @@ Changed in this repository after vendoring:
     off, says (in the comment and the no-PIN warning) that editing the GRUB
     boot entry still unlocks the disk without a PIN, and asks "Continue
     without a PIN?" (default No).
+  - usr/share/ublue-os/homebrew/cli.Brewfile, usr/share/ublue-os/just/apps.just:
+    install bbrew from homebrew/core instead of the valkyrie00/bbrew tap,
+    which Homebrew no longer loads unless the user trusts it.
 
 Source of each file (common = projectbluefin/common at the commit above):
 
