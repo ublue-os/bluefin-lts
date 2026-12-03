@@ -41,6 +41,14 @@ Changed in this repository after vendoring:
   - usr/share/ublue-os/homebrew/cli.Brewfile, usr/share/ublue-os/just/apps.just:
     install bbrew from homebrew/core instead of the valkyrie00/bbrew tap,
     which Homebrew no longer loads unless the user trusts it.
+  - etc/bazaar/curated.yaml: converted to the row layout Bazaar has used
+    since 0.9.0, which dropped the root `css:` block (Flathub's 0.10.1
+    rejects the old file), using common c4b7990 as the reference for the
+    new layout. Each old section is now a banner row plus a section row.
+    The css block and the per-section classes, banner text alignment and
+    expand-horizontally keys have no equivalent and are gone.
+    The sections, titles, subtitles, banners and app lists are unchanged.
+    This repository keeps its own app list rather than common's current one.
 
 Source of each file (common = projectbluefin/common at the commit above):
 
