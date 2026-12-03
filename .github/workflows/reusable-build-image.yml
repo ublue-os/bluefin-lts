@@ -150,7 +150,7 @@ jobs:
       # Needs cosign v3: new wallpaper digests are signed with sigstore bundles only (no legacy .sig tag).
       # Image signing further down still uses cosign-installer and is not affected.
       - name: Verify wallpapers image
-        uses: docker://ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d
+        uses: docker://ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
         env:
           # $HOME in the action container is not writable by the image's nonroot user
           TUF_ROOT: /tmp/sigstore
@@ -278,15 +278,23 @@ jobs:
           REMOTE_IMAGE_DIGEST=$(cat /tmp/digestfile)
           echo "remote_image_digest=${REMOTE_IMAGE_DIGEST}" >> $GITHUB_OUTPUT
 
+      # Hosts check ghcr.io/ublue-os images with containers/image (policy.json
+      # sigstoreSigned + use-sigstore-attachments), which only reads the legacy
+      # sha256-<digest>.sig signature. cosign v3 writes a sigstore bundle as an
+      # OCI referrer by default, so every cosign sign below passes
+      # --new-bundle-format=false --use-signing-config=false. Keep those flags
+      # until containers/image can read bundles (containers/container-libs#388).
       - name: Install Cosign
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: ${{ inputs.publish }}
+        with:
+          cosign-release: "v3.1.6"
 
       - name: Sign Image
         if: ${{ inputs.publish }}
         run: |
           IMAGE_FULL="${IMAGE_REGISTRY}/${IMAGE_NAME}"
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY ${IMAGE_FULL}@${{ steps.push.outputs.remote_image_digest }}
+          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY ${IMAGE_FULL}@${{ steps.push.outputs.remote_image_digest }}
         env:
           TAGS: ${{ steps.push.outputs.digest }}
           COSIGN_EXPERIMENTAL: false
@@ -332,7 +340,7 @@ jobs:
           IMAGE_NAME: ${{ env.IMAGE_NAME }}
           SBOM_DIGEST: ${{ steps.upload-sbom.outputs.sbom_digest }}
         run: |
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${SBOM_DIGEST}"
+          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${SBOM_DIGEST}"
 
       - name: Attestation
         if: ${{ github.ref == 'refs/heads/lts' && inputs.publish }}
@@ -371,7 +379,7 @@ jobs:
       - generate_matrix
       - build_push
     container:
-      image:  cgr.dev/chainguard/wolfi-base:latest@sha256:7974283557d272e72834dfae1a9a5b98b6bdfc90ecf88b352cf2778f15c5481d
+      image:  cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709
       options: --privileged --security-opt seccomp=unconfined
     permissions:
       contents: read
@@ -577,8 +585,11 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | podman login -u "${{ github.actor }}" --password-stdin "${REGISTRY}"
           cat ${XDG_RUNTIME_DIR}/containers/auth.json > ~/.docker/config.json
 
+      # Legacy .sig format for containers/image; see "Install Cosign" in build_push.
       - name: Install Cosign
-        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
 
       - name: Sign Manifest
         if: ${{ inputs.publish }}
@@ -588,4 +599,4 @@ jobs:
           COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
         run: |
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"

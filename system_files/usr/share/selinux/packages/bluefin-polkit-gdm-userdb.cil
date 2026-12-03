@@ -1,0 +1,22 @@
+; Let polkit resolve GDM's dynamic greeter user (gdm-greeter).
+;
+; GDM 49+ runs the login screen as a dynamic user that only exists through
+; GDM's userdb socket, /run/systemd/userdb/org.gnome.DisplayManager (xdm_t).
+; polkitd (policykit_t) and its pkla-check-authorization helper
+; (policykit_auth_t) may not connect to it, so they can't map the greeter's
+; uid to a name, the polkit-pkla-compat rule fails with "Invalid user", and
+; every login1 action is denied. The login screen then has no Power Off,
+; Restart or Suspend. https://github.com/ublue-os/bluefin-lts/issues/1262
+;
+; colord (colord_t) needs it too, to resolve the greeter user. Once polkit
+; authorizes the greeter, gnome-settings-daemon asks colord to create the
+; greeter's monitor device; without this rule colord can't look up the user
+; and crashes at every greeter start.
+;
+; The gdm-userdb-connect module in gnome50-el10-compat (COPR
+; jreilly1821/c10s-gnome-50, source tuna-os/tunaos-packages
+; src/deps/gnome50-el10-compat/gdm-userdb-connect.te) allows this for other
+; domains but not for these three. Drop this module once it does.
+(allow policykit_t xdm_t (unix_stream_socket (connectto)))
+(allow policykit_auth_t xdm_t (unix_stream_socket (connectto)))
+(allow colord_t xdm_t (unix_stream_socket (connectto)))

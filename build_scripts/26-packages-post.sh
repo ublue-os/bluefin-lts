@@ -51,6 +51,34 @@ grep -F -e "IPv6_rpfilter=loose" /etc/firewalld/firewalld.conf
 nft --version
 python3 -c 'import nftables; nftables.Nftables()'
 
+# A policy.json requirement whose key file is missing rejects every pull from
+# that registry. Fail the build if a key it names is not in the image.
+mapfile -t POLICY_KEYS < <(jq -r '.. | objects | .keyPath, .rekorPublicKeyPath, (.keyPaths // [])[] | strings' /etc/containers/policy.json)
+test "${#POLICY_KEYS[@]}" -gt 0
+for key in "${POLICY_KEYS[@]}"; do
+    if [[ ! -f "${key}" ]]; then
+        echo "FATAL: /etc/containers/policy.json names ${key}, which is not in the image"
+        exit 1
+    fi
+done
+
+# Let polkit and colord look up GDM's dynamic greeter user, or the login
+# screen has no Power Off/Restart/Suspend and colord crashes (see the module
+# for why). Fail the build if any of the rules is not in the compiled policy.
+semodule --noreload --install /usr/share/selinux/packages/bluefin-polkit-gdm-userdb.cil
+semodule -l | grep -x bluefin-polkit-gdm-userdb
+python3 - <<'EOF'
+import glob
+import setools
+
+policy = setools.SELinuxPolicy(sorted(glob.glob("/etc/selinux/targeted/policy/policy.*"))[-1])
+for source in ("policykit_t", "policykit_auth_t", "colord_t"):
+    rules = setools.TERuleQuery(policy, ruletype=["allow"], source=source, target="xdm_t",
+                                tclass=["unix_stream_socket"], perms=["connectto"])
+    if not list(rules.results()):
+        raise SystemExit(f"FATAL: {policy} has no allow {source} xdm_t:unix_stream_socket connectto")
+EOF
+
 depmod -a "$(ls -1 /lib/modules/ | tail -1)"
 
 # Generate initramfs image after installing Bluefin branding because of Plymouth subpackage

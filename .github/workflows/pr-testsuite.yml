@@ -22,7 +22,7 @@ jobs:
           submodules: false
 
       - name: Install just
-        uses: taiki-e/install-action@262ea96a68a4effc27379c07c676063a76c6e740 # just
+        uses: taiki-e/install-action@b9aefed7c75b812d211eac3ba8d7e9de194976cc # just
 
       - name: Install shellcheck
         run: sudo apt-get install -y shellcheck
@@ -32,3 +32,6 @@ jobs:
 
       - name: Shellcheck
         run: just lint
+
+      - name: LTS build wait helper tests
+        run: ./scripts/test-lts-build-wait.sh
