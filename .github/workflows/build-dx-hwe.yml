@@ -36,3 +36,6 @@ jobs:
       rechunk: ${{ github.event_name != 'pull_request' }}
       publish: ${{ (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/lts' || github.ref == 'refs/heads/main')) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
       hwe: true
+      # Temporary: centos-10 ZFS userspace is frozen at 2.4.4, coreos-stable 7.3.4 ships kmod-zfs 2.4.5.
+      # Remove once 20-zfs.sh can install matching ZFS userspace.
+      kernel-pin: "7.2.11-300.fc45"
