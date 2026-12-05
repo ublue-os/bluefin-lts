@@ -12,27 +12,49 @@ QUALIFIED_KERNEL="$(rpm -qa | grep -P 'kernel-(|'"$KERNEL_SUFFIX"'-)(\d+\.\d+\.\
 # /*
 ### install base server ZFS packages and sanoid dependencies
 # The kmod matches the installed kernel (centos-10 or coreos-stable akmods).
-# The userspace always comes from the centos-10 akmods: the coreos-stable one
-# is a Fedora build and can link libraries CentOS doesn't have (OpenSSL 4 on F45).
+# The userspace comes from OpenZFS's own EL10 repo, at the same version as the
+# kmod: the coreos-stable userspace is a Fedora build that can link libraries
+# CentOS doesn't have, and the centos-10 akmods no longer get updates.
+# The repo for the kmod's release series (e.g. 2.4) is used rather than
+# "latest", which drops a series once the next one ships.
+# The repo is plain HTTP (the HTTPS endpoint resets connections); the repo
+# metadata and every package are checked against the vendored OpenZFS signing
+# key (7DC7 299D CF7C 7FD9 CD87 701B A599 FD5E 9DB8 4141).
 # */
-ZFS_USERSPACE_RPMS="/tmp/akmods-zfs-userspace-rpms/kmods/zfs"
-dnf -y install \
-    /tmp/akmods-zfs-rpms/kmods/zfs/kmod-zfs-"${KERNEL_VRA}"-*.rpm \
-    "${ZFS_USERSPACE_RPMS}"/libnvpair3-*.rpm \
-    "${ZFS_USERSPACE_RPMS}"/libuutil3-*.rpm \
-    "${ZFS_USERSPACE_RPMS}"/libzfs7-*.rpm \
-    "${ZFS_USERSPACE_RPMS}"/libzpool7-*.rpm \
-    "${ZFS_USERSPACE_RPMS}"/zfs-*.rpm \
-    
+shopt -s nullglob
+KMOD_ZFS_RPMS=(/tmp/akmods-zfs-rpms/kmods/zfs/kmod-zfs-"${KERNEL_VRA}"-*.rpm)
+shopt -u nullglob
+if [[ "${#KMOD_ZFS_RPMS[@]}" -ne 1 ]]; then
+    echo "FATAL: expected one kmod-zfs RPM for ${KERNEL_VRA}, found ${#KMOD_ZFS_RPMS[@]}"
+    exit 1
+fi
+ZFS_VERSION="$(rpm -qp --queryformat '%{VERSION}' "${KMOD_ZFS_RPMS[0]}")"
 
-  # python3-pyzfs requires python3.13dist(cffi) which is not available in CentOS Stream 10
-  # Install it separately if the package exists and dependencies can be resolved
-  dnf -y install --skip-broken "${ZFS_USERSPACE_RPMS}"/python3-pyzfs-*.rpm || true
+tee /etc/yum.repos.d/openzfs.repo <<EOF
+[openzfs]
+name=OpenZFS ${ZFS_VERSION%.*} for EL\$releasever
+baseurl=http://download.zfsonlinux.org/${ZFS_VERSION%.*}/epel/\$releasever/\$basearch/
+enabled=0
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file:///run/context/build_scripts/keys/RPM-GPG-KEY-openzfs-key2
+EOF
 
-# The kmod and the userspace come from two akmods images. Fail the build if
+dnf -y install --enablerepo=openzfs \
+    "${KMOD_ZFS_RPMS[0]}" \
+    "libnvpair3-${ZFS_VERSION}" \
+    "libuutil3-${ZFS_VERSION}" \
+    "libzfs7-${ZFS_VERSION}" \
+    "libzpool7-${ZFS_VERSION}" \
+    "python3-pyzfs-${ZFS_VERSION}" \
+    "zfs-${ZFS_VERSION}"
+
+rm -f /etc/yum.repos.d/openzfs.repo
+
+# The kmod and the userspace come from different places. Fail the build if
 # their ZFS versions ever differ.
 ZFS_KMOD_VERSION="$(rpm -q --queryformat '%{VERSION}' kmod-zfs)"
-for pkg in zfs libzfs7 libzpool7 libnvpair3 libuutil3; do
+for pkg in zfs libzfs7 libzpool7 libnvpair3 libuutil3 python3-pyzfs; do
     pkg_version="$(rpm -q --queryformat '%{VERSION}' "${pkg}")"
     if [[ "${pkg_version}" != "${ZFS_KMOD_VERSION}" ]]; then
         echo "FATAL: ${pkg} ${pkg_version} does not match kmod-zfs ${ZFS_KMOD_VERSION}"
