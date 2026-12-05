@@ -38,6 +38,11 @@ Changed in this repository after vendoring:
     off, says (in the comment and the no-PIN warning) that editing the GRUB
     boot entry still unlocks the disk without a PIN, and asks "Continue
     without a PIN?" (default No).
+  - usr/share/ublue-os/homebrew/system-flatpaks.Brewfile,
+    usr/share/glib-2.0/schemas/zz0-bluefin-modifications.gschema.override:
+    Thunderbird is installed and pinned as org.mozilla.thunderbird_esr.
+    Flathub's org.mozilla.Thunderbird is end-of-life and rebases to it, so
+    the old org.mozilla.Thunderbird.desktop pin no longer matches.
   - usr/share/ublue-os/homebrew/cli.Brewfile, usr/share/ublue-os/just/apps.just:
     install bbrew from homebrew/core instead of the valkyrie00/bbrew tap,
     which Homebrew no longer loads unless the user trusts it.
