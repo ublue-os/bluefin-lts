@@ -58,6 +58,14 @@ Changed in this repository after vendoring:
     expand-horizontally keys have no equivalent and are gone.
     The sections, titles, subtitles, banners and app lists are unchanged.
     This repository keeps its own app list rather than common's current one.
+  - usr/share/pixmaps/fedora-logo.png, usr/share/pixmaps/system-logo-white.png:
+    replaced with symlinks to usr/share/pixmaps/bluefin-lts-logo.svg, the
+    circle Achillobator logo (logos/circle/logo-achillobator.svg from
+    delphicmelody/bluefin-graphics at 1799e01, CC0-1.0, not from common).
+    gnome-control-center is built with these two paths as its light and dark
+    About page logos and loads them with GtkPicture, which reads the file
+    contents, not the extension. PNG bitmaps were drawn at their pixel size
+    and blurred on HiDPI; an SVG is rendered at the display scale.
 
 Source of each file (common = projectbluefin/common at the commit above):
 
@@ -211,10 +219,8 @@ Source of each file (common = projectbluefin/common at the commit above):
   system_files/usr/share/pixmaps/fedora-logo-icon.png  [common system_files/bluefin]
   system_files/usr/share/pixmaps/fedora-logo-small.png  [common system_files/bluefin]
   system_files/usr/share/pixmaps/fedora-logo-sprite.png  [common system_files/bluefin]
-  system_files/usr/share/pixmaps/fedora-logo.png  [common system_files/bluefin]
   system_files/usr/share/pixmaps/fedora_logo_med.png  [common system_files/bluefin]
   system_files/usr/share/pixmaps/fedora_whitelogo_med.png  [common system_files/bluefin]
-  system_files/usr/share/pixmaps/system-logo-white.png  [common system_files/bluefin]
   system_files/usr/share/plymouth/themes/spinner/silverblue-watermark.png  [common system_files/bluefin]
   system_files/usr/share/plymouth/themes/spinner/watermark.png  [common system_files/bluefin]
   system_files/usr/share/polkit-1/actions/org.ublue.privileged.user.setup.policy  [common system_files/shared]
