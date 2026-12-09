@@ -58,6 +58,11 @@ Changed in this repository after vendoring:
     expand-horizontally keys have no equivalent and are gone.
     The sections, titles, subtitles, banners and app lists are unchanged.
     This repository keeps its own app list rather than common's current one.
+  - usr/bin/ublue-rollback-helper: before rebasing to an lts-hwe tag or a
+    gdx image with Secure Boot on, checks whether the ublue key is enrolled
+    or queued (`mokutil --test-key`). If not, it explains that the new
+    deployment won't boot until it is, and offers to run
+    `ujust enroll-secure-boot-key` or to rebase anyway (default No).
 
 Source of each file (common = projectbluefin/common at the commit above):
 
