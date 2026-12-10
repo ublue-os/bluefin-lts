@@ -36,6 +36,10 @@ Changed in this repository after vendoring:
     registry.redhat.io use the sigstore key CentOS Stream ships
     (/etc/pki/sigstore/SIGSTORE-redhat-release3) instead of the Red Hat GPG
     key, which CentOS doesn't ship.
+  - usr/share/glib-2.0/schemas/zz0-bluefin-modifications.gschema.override,
+    etc/dconf/db/distro.d/01-bluefin-folders: VS Code is pinned as
+    com.microsoft.VSCode.desktop, the launcher the `code` RPM ships now,
+    instead of code.desktop.
   - usr/bin/luks-tpm2-autounlock: binds the TPM2 enrollment to PCR 7 instead
     of no PCRs, ported from projectbluefin/common#1497 (common a5d0f30) with
     its comments and messages. On top of that it warns when Secure Boot is
