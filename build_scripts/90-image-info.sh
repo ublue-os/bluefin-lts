@@ -52,6 +52,15 @@ DEFAULT_HOSTNAME="bluefin"
 BUILD_ID="${SHA_HEAD_SHORT:-deadbeef}"
 EOF
 
+# bootupd names the firmware boot entry after /etc/system-release (the text
+# before "release"), so installs showed up as "CentOS Stream" in the boot menu.
+# Give system-release its own file instead of the symlink to centos-release;
+# centos-release and redhat-release keep the upstream text for tools that
+# parse them.
+rm -f /etc/system-release
+echo "${IMAGE_PRETTY_NAME} release ${MAJOR_VERSION_NUMBER} (${CODE_NAME})" >/etc/system-release
+grep -q "^${IMAGE_PRETTY_NAME} release " /etc/system-release
+
 # Weekly user count for fastfetch
 # FIXME: change this back to -lts once CentOS fixed their countme
 curl --retry 3 https://raw.githubusercontent.com/ublue-os/countme/main/badge-endpoints/bluefin.json | jq -r ".message" > /usr/share/ublue-os/fastfetch-user-count
