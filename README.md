@@ -37,6 +37,15 @@ sudo bootc switch --enforce-container-sigpolicy ghcr.io/ublue-os/bluefin:lts
 
 Rebasing between the Bluefin (Fedora) and Bluefin LTS (CentOS) image families is not supported. Plan migrations as fresh installs.
 
+## Releases
+
+<a href="https://docs.projectbluefin.io/lts/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://docs.projectbluefin.io/img/cards/bluefin-lts-dark.png">
+    <img src="https://docs.projectbluefin.io/img/cards/bluefin-lts-light.png" alt="Bluefin LTS" width="800">
+  </picture>
+</a>
+
 ## Getting Started
 
 No Bluefin LTS installer ISO is published right now. The LTS ISO files (`bluefin-lts-x86_64.iso`, `bluefin-lts-hwe-x86_64.iso`, `bluefin-gdx-lts-x86_64.iso`) return 404 on `download.projectbluefin.io`, so the download buttons on the [Bluefin LTS page](https://docs.projectbluefin.io/lts/#downloads--image-versions) do not work. This is tracked in [projectbluefin/iso#89](https://github.com/projectbluefin/iso/issues/89). The old Anaconda-based LTS ISO is broken ([projectbluefin/iso#78](https://github.com/projectbluefin/iso/issues/78)), and a replacement installer ISO is in review in [projectbluefin/iso#84](https://github.com/projectbluefin/iso/pull/84).
