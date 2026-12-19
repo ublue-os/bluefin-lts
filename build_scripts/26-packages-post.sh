@@ -106,6 +106,12 @@ if [[ -n "${KERNEL_MODPROBE_PATH}" ]]; then
     fi
 fi
 
+# Dirty Wrap (CVE-2026-145930) stopgap: modprobe must refuse the tls module
+# until the image ships a kernel with the fix. modprobe -c shows the rules in
+# effect, so a same-name dirtywrap.conf that masks this one fails here too.
+test -f /usr/lib/modprobe.d/dirtywrap.conf
+modprobe -c | grep -x 'install tls /bin/false' >/dev/null
+
 # HWE/GDX: kernel-swap.sh installs xone, openrazer and v4l2loopback from the
 # ublue-os/akmods image. Fail the build if one of them is missing or was built
 # for another kernel, so a change in that image cannot drop them silently.
