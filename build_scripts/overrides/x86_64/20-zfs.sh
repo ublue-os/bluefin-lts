@@ -67,7 +67,31 @@ done
 # */
 depmod -a "${KERNEL_VRA}"
 
-# Autoload ZFS module
-echo "zfs" >/usr/lib/modules-load.d/zfs.conf
+# /*
+# Load the ZFS module at boot only when a pool is configured.
+# The zfs package's modules-load.d/zfs.conf is left commented out on purpose:
+# with Secure Boot on and the ublue key not enrolled, the kernel rejects the
+# module and systemd-modules-load.service fails on every boot, even for people
+# who don't use ZFS. Without pools, zpool and zfs load the module on demand.
+# */
+tee /usr/lib/systemd/system/ublue-zfs-load-module.service <<'EOF'
+[Unit]
+Description=Load the ZFS kernel module for configured pools
+Documentation=https://github.com/ublue-os/bluefin-lts/issues/2304
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=zfs-import-cache.service zfs-import-scan.service
+ConditionFileNotEmpty=|/etc/zfs/zpool.cache
+ConditionPathExists=|/etc/systemd/system/zfs-import.target.wants/zfs-import-scan.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/modprobe zfs
+
+[Install]
+WantedBy=zfs-import.target
+EOF
+systemctl enable ublue-zfs-load-module.service
 
 /usr/bin/dracut --no-hostonly --kver "$QUALIFIED_KERNEL" --reproducible --tmpdir /boot --zstd -v --add ostree -f "/lib/modules/$QUALIFIED_KERNEL/initramfs.img"
