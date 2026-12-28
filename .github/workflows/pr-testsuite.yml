@@ -22,7 +22,7 @@ jobs:
           submodules: false
 
       - name: Install just
-        uses: taiki-e/install-action@d48787785cf9b909edfea8985f37cd2b12f09e4e # just
+        uses: taiki-e/install-action@5f88fe32813889fdab9521b7750a617ff49416db # just
 
       - name: Install shellcheck
         run: sudo apt-get install -y shellcheck
