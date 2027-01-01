@@ -68,6 +68,29 @@ if gum confirm --default=no "Would you like to pin to a specific build date?" ; 
   rebase_target="${base_image}:${selected_tag}"
 fi
 
+# lts-hwe and gdx boot a Fedora CoreOS kernel signed with the ublue key, which
+# the CentOS shim doesn't trust until that key is enrolled as a MOK. Without
+# it, Secure Boot machines stop at "bad shim signature" on the new deployment.
+# mokutil's --test-key exit code flipped in 0.7.3 (0.7.2 exits 0 when the key
+# is NOT enrolled), so read its output instead.
+UBLUE_KEY="/etc/pki/akmods/certs/akmods-ublue.der"
+if [ "${LTS_MODE}" == "1" ] \
+  && { grep -q -e "gdx" <<< "${IMAGE_NAME}" || grep -q -e "hwe" <<< "${rebase_target##*:}" ; } \
+  && [ -f "${UBLUE_KEY}" ] \
+  && command -v mokutil >/dev/null \
+  && mokutil --sb-state 2>/dev/null | grep -q "^SecureBoot enabled" \
+  && mokutil --test-key "${UBLUE_KEY}" 2>/dev/null | grep -q "is not enrolled" ; then
+  echo "Secure Boot is on and the ublue signing key is not enrolled."
+  echo "${rebase_target} uses a kernel signed with that key, so it will not boot"
+  echo "(\"bad shim signature\") until the key is enrolled. Your current image"
+  echo "stays in the boot menu either way."
+  if gum confirm "Queue the key for enrollment now (ujust enroll-secure-boot-key)?" ; then
+    ujust enroll-secure-boot-key || exit 1
+  else
+    gum confirm --default=no "Rebase without enrolling the key?" || exit 1
+  fi
+fi
+
 gum confirm "Confirm rebase to ${rebase_target}?" || exit 1
 
 if grep -q "^LockLayering=true" /etc/rpm-ostreed.conf; then

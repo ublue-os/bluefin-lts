@@ -28,6 +28,10 @@ Changed in this repository after vendoring:
   - usr/lib/systemd/user/ublue-user-setup.service: added
     ConditionEnvironment=!XDG_SESSION_CLASS=greeter so it doesn't run in the
     GDM login screen or initial setup session.
+  - etc/dconf/db/distro.d/01-bluefin-folders: the Utilities folder name is
+    X-GNOME-Shell-Utilities.directory (shipped by gnome-shell) instead of
+    X-GNOME-Utilities.directory, which gnome-menus ships on Fedora but
+    nothing installs here.
   - etc/containers/policy.json: registry.access.redhat.com and
     registry.redhat.io use the sigstore key CentOS Stream ships
     (/etc/pki/sigstore/SIGSTORE-redhat-release3) instead of the Red Hat GPG
@@ -38,6 +42,27 @@ Changed in this repository after vendoring:
     off, says (in the comment and the no-PIN warning) that editing the GRUB
     boot entry still unlocks the disk without a PIN, and asks "Continue
     without a PIN?" (default No).
+  - usr/share/ublue-os/homebrew/system-flatpaks.Brewfile,
+    usr/share/glib-2.0/schemas/zz0-bluefin-modifications.gschema.override:
+    Thunderbird is installed and pinned as org.mozilla.thunderbird_esr.
+    Flathub's org.mozilla.Thunderbird is end-of-life and rebases to it, so
+    the old org.mozilla.Thunderbird.desktop pin no longer matches.
+  - usr/share/ublue-os/homebrew/cli.Brewfile, usr/share/ublue-os/just/apps.just:
+    install bbrew from homebrew/core instead of the valkyrie00/bbrew tap,
+    which Homebrew no longer loads unless the user trusts it.
+  - etc/bazaar/curated.yaml: converted to the row layout Bazaar has used
+    since 0.9.0, which dropped the root `css:` block (Flathub's 0.10.1
+    rejects the old file), using common c4b7990 as the reference for the
+    new layout. Each old section is now a banner row plus a section row.
+    The css block and the per-section classes, banner text alignment and
+    expand-horizontally keys have no equivalent and are gone.
+    The sections, titles, subtitles, banners and app lists are unchanged.
+    This repository keeps its own app list rather than common's current one.
+  - usr/bin/ublue-rollback-helper: before rebasing to an lts-hwe tag or a
+    gdx image with Secure Boot on, checks whether the ublue key is enrolled
+    or queued (`mokutil --test-key`). If not, it explains that the new
+    deployment won't boot until it is, and offers to run
+    `ujust enroll-secure-boot-key` or to rebase anyway (default No).
 
 Source of each file (common = projectbluefin/common at the commit above):
 

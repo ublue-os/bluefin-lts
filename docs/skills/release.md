@@ -76,4 +76,6 @@ Rollback every affected floating tag, then verify digest/created time for each.
 - Do not enable `build-iso-lts.yml` schedules.
 - Do not run `promote-iso.yml` with `variant: lts` or `variant: all`.
 - Do not run `build-iso-all.yml` for LTS promotion.
-- Existing production ISOs remain safe; new LTS ISO builds must stay blocked because Anaconda is broken on the CentOS Stream LTS base.
+- New Anaconda LTS ISO builds must stay blocked because Anaconda is broken on the CentOS Stream LTS base ([projectbluefin/iso#78](https://github.com/projectbluefin/iso/issues/78)).
+- There are no production LTS ISOs. `bluefin-lts-x86_64.iso`, `bluefin-lts-hwe-x86_64.iso` and `bluefin-gdx-lts-x86_64.iso` return 404 on `download.projectbluefin.io` ([projectbluefin/iso#89](https://github.com/projectbluefin/iso/issues/89)). Do not tell users an LTS ISO exists.
+- The replacement is the gnome-setup installer ISO built in projectbluefin/iso: build in [projectbluefin/iso#84](https://github.com/projectbluefin/iso/pull/84), production promotion in [projectbluefin/iso#91](https://github.com/projectbluefin/iso/pull/91) ([projectbluefin/iso#90](https://github.com/projectbluefin/iso/issues/90)). #91 adds a separate `variant: lts-gnome-setup` to `promote-iso.yml`; the `variant: lts` / `all` ban above still applies.
